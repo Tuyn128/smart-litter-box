@@ -1,0 +1,140 @@
+- id: 'alert_emergency_stop'
+  alias: "Cảnh báo Dừng khẩn cấp"
+  trigger:
+    - platform: state
+      entity_id: sensor.litter_box_state
+      to: "EMERGENCY_STOP"
+  action:
+    - action: persistent_notification.create
+      data:
+        title: "🚨 CẢNH BÁO AN TOÀN HỘP CÁT"
+        message: "Hệ thống vừa DỪNG KHẨN CẤP! Góc lồng: {{ states('sensor.servo_angle') }}° | Cân nặng: {{ states('sensor.cat_weight') }} kg."
+    - action: notify.send_message
+      target:
+        entity_id: notify.tien_tran
+      data:
+        title: "🚨 CẢNH BÁO AN TOÀN HỘP CÁT"
+        message: |
+          Hệ thống vừa kích hoạt DỪNG KHẨN CẤP!
+          • Trạng thái: Dừng khẩn cấp
+          • Cân nặng: {{ states('sensor.cat_weight') }} kg
+          • Góc lồng hiện tại: {{ states('sensor.servo_angle') }}°
+          • Cảm biến chuyển động: {{ 'Có chuyển động' if is_state('binary_sensor.pir_motion', 'on') else 'Không có chuyển động' }}
+
+- id: 'notify_auto_resume'
+  alias: "Thông báo Tự động trả lồng về 0°"
+  trigger:
+    - platform: state
+      entity_id: sensor.last_event
+      to: "AUTO_RESUME_HOME"
+  action:
+    - action: persistent_notification.create
+      data:
+        title: "🔄 Tự động khôi phục an toàn"
+        message: "Mèo đã rời khỏi hộp cát đủ 5 giây. Lồng đang tự động trả về góc 0°."
+    - action: notify.send_message
+      target:
+        entity_id: notify.tien_tran
+      data:
+        title: "🔄 Tự động khôi phục an toàn"
+        message: "Mèo đã rời khỏi hộp cát đủ 5 giây. Lồng đang tự động quay trả về vị trí 0°."
+
+- id: 'notify_clean_complete'
+  alias: "Thông báo Dọn cát hoàn tất"
+  trigger:
+    - platform: state
+      entity_id: sensor.last_event
+      to: "CLEAN_COMPLETE"
+  action:
+    - action: persistent_notification.create
+      data:
+        title: "✅ Dọn cát hoàn tất"
+        message: "Lồng cát đã quay dọn xong và trở về vị trí sẵn sàng."
+    - action: notify.send_message
+      target:
+        entity_id: notify.tien_tran
+      data:
+        title: "✅ Dọn cát hoàn tất"
+        message: |
+          Lồng cát đã dọn xong và về vị trí 0°.
+          • Trạng thái: Sẵn sàng
+          • Cân nặng hiện tại: {{ states('sensor.cat_weight') }} kg
+
+- id: 'notify_cat_enter'
+  alias: "Thông báo Mèo vào hộp cát"
+  trigger:
+    - platform: state
+      entity_id: binary_sensor.cat_detected
+      to: "on"
+  action:
+    - action: persistent_notification.create
+      data:
+        title: "🐱 Phát hiện mèo vào hộp"
+        message: "Cân nặng ghi nhận: {{ states('sensor.cat_weight') }} kg. Hệ thống đã khóa động cơ an toàn."
+    - action: notify.send_message
+      target:
+        entity_id: notify.tien_tran
+      data:
+        title: "🐱 Phát hiện mèo vào hộp"
+        message: |
+          {% set trang_thai = {
+            'IDLE': 'Sẵn sàng',
+            'CAT_DETECTED': 'Phát hiện mèo',
+            'WAITING': 'Đang chờ',
+            'WARNING': 'Cảnh báo chuẩn bị quay',
+            'MOVING_TO_DUMP': 'Đang quay đổ chất thải',
+            'RETURNING_HOME': 'Đang quay về vị trí ban đầu',
+            'HOME_COMPLETE': 'Hoàn tất',
+            'EMERGENCY_STOP': 'Dừng khẩn cấp'
+          } -%}
+          Phát hiện mèo trong hộp cát (Động cơ đã khóa an toàn).
+          • Cân nặng: {{ states('sensor.cat_weight') }} kg
+          • Cảm biến chuyển động: {{ 'Có chuyển động' if is_state('binary_sensor.pir_motion', 'on') else 'Không có chuyển động' }}
+          • Trạng thái: {{ trang_thai.get(states('sensor.litter_box_state'), 'Đang hoạt động') }}
+
+- id: 'telegram_cmd_stop'
+  alias: "Điều khiển Dừng từ Telegram"
+  trigger:
+    - platform: event
+      event_type: telegram_text
+  condition:
+    - condition: template
+      value_template: "{{ trigger.event.data.text | lower | trim in ['dừng', 'dung', 'stop'] }}"
+  action:
+    - action: button.press
+      target:
+        entity_id: button.emergency_stop
+    - action: notify.send_message
+      target:
+        entity_id: notify.tien_tran
+      data:
+        message: "🛑 Đã nhận lệnh DỪNG từ Telegram. Đang gửi lệnh khóa động cơ ngay lập tức!"
+
+- id: 'telegram_cmd_clean'
+  alias: "Điều khiển Dọn cát từ Telegram"
+  trigger:
+    - platform: event
+      event_type: telegram_text
+  condition:
+    - condition: template
+      value_template: "{{ trigger.event.data.text | lower | trim in ['dọn cát', 'don cat', 'dọn', 'don', 'quay', 'clean'] }}"
+  action:
+    - if:
+        - condition: state
+          entity_id: binary_sensor.cat_detected
+          state: "on"
+      then:
+        - action: notify.send_message
+          target:
+            entity_id: notify.tien_tran
+          data:
+            message: "⚠️ TỪ CHỐI LỆNH QUAY! Đang phát hiện mèo trong hộp cát ({{ states('sensor.cat_weight') }} kg). Động cơ đang được khóa an toàn."
+      else:
+        - action: button.press
+          target:
+            entity_id: button.clean_litter_box
+        - action: notify.send_message
+          target:
+            entity_id: notify.tien_tran
+          data:
+            message: "🧹 Đã nhận lệnh DỌN CÁT từ Telegram. Đang gửi lệnh quay lồng!"

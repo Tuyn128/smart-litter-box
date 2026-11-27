@@ -1,0 +1,68 @@
+# Loads default set of integrations. Do not remove.
+default_config:
+
+# Load frontend themes from the themes folder
+frontend:
+  themes: !include_dir_merge_named themes
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml
+
+mqtt:
+  sensor:
+    - name: "Litter Box State"
+      state_topic: "petlitter/device01/telemetry"
+      value_template: "{{ value_json.state }}"
+      icon: "mdi:robot-vacuum"
+
+    - name: "Cat Weight"
+      state_topic: "petlitter/device01/telemetry"
+      value_template: "{{ value_json.weight }}"
+      unit_of_measurement: "kg"
+      device_class: "weight"
+      icon: "mdi:scale"
+
+    - name: "Servo Angle"
+      state_topic: "petlitter/device01/telemetry"
+      value_template: "{{ value_json.servo_angle }}"
+      unit_of_measurement: "°"
+      icon: "mdi:angle-acute"
+
+    - name: "Last Event"
+      state_topic: "petlitter/device01/event"
+      icon: "mdi:bell-ring"
+
+  binary_sensor:
+    - name: "Cat Detected"
+      state_topic: "petlitter/device01/telemetry"
+      value_template: "{{ 'ON' if value_json.cat_detected else 'OFF' }}"
+      device_class: "occupancy"
+
+    - name: "PIR Motion"
+      state_topic: "petlitter/device01/telemetry"
+      value_template: "{{ 'ON' if value_json.pir == 1 else 'OFF' }}"
+      device_class: "motion"
+
+    - name: "Motor Running"
+      state_topic: "petlitter/device01/telemetry"
+      value_template: "{{ 'ON' if value_json.motor == 1 else 'OFF' }}"
+      device_class: "running"
+
+  button:
+    - name: "Clean Litter Box"
+      command_topic: "petlitter/device01/cmd/clean"
+      payload_press: "CLEAN"
+      icon: "mdi:broom"
+
+    - name: "Emergency Stop"
+      command_topic: "petlitter/device01/cmd/stop"
+      payload_press: "STOP"
+      icon: "mdi:stop-circle"
+
+telegram_bot:
+  - platform: polling
+    api_key: "8905360731:AAEP0F9LdC3PULy6-p_xIP5zgnn1mjcPk5k"
+    allowed_chat_ids:
+      - 1820284102
+

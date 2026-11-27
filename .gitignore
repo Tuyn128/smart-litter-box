@@ -1,0 +1,9 @@
+config/.storage/
+config/deps/
+config/tts/
+config/*.db
+config/*.db-shm
+config/*.db-wal
+config/*.log
+config/*.log.*
+config/secrets.yaml
