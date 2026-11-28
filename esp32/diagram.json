@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "author": "Smart Pet Litter Box",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-esp32-devkit-v1", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    {
+      "type": "wokwi-pir-motion-sensor",
+      "id": "pir1",
+      "top": 157.6,
+      "left": -122.58,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-hx711",
+      "id": "cell1",
+      "top": 2.6,
+      "left": -199,
+      "attrs": { "type": "50kg" }
+    },
+    { "type": "wokwi-servo", "id": "servo1", "top": 84.4, "left": 211.2, "attrs": {} },
+    {
+      "type": "wokwi-lcd1602",
+      "id": "lcd1",
+      "top": -51.2,
+      "left": 149.6,
+      "attrs": { "pins": "i2c" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX0", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX0", "$serialMonitor:TX", "", [] ],
+    [ "pir1:VCC", "esp:3V3", "red", [] ],
+    [ "pir1:GND", "esp:GND.2", "black", [] ],
+    [ "pir1:OUT", "esp:D27", "green", [] ],
+    [ "cell1:VCC", "esp:3V3", "red", [] ],
+    [ "cell1:GND", "esp:GND.2", "black", [] ],
+    [ "cell1:DT", "esp:D32", "blue", [] ],
+    [ "cell1:SCK", "esp:D33", "yellow", [] ],
+    [ "servo1:V+", "esp:VIN", "red", [] ],
+    [ "servo1:GND", "esp:GND.1", "black", [] ],
+    [ "servo1:PWM", "esp:D18", "orange", [] ],
+    [ "lcd1:VCC", "esp:VIN", "red", [] ],
+    [ "lcd1:GND", "esp:GND.1", "black", [] ],
+    [ "lcd1:SDA", "esp:D21", "cyan", [] ],
+    [ "lcd1:SCL", "esp:D22", "purple", [] ]
+  ],
+  "dependencies": {}
+}
